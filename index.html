@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FCFS Ticket Booking Counter Simulation</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f2f5;
+            color: #333;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 2rem auto;
+            padding: 2rem;
+            background-color: #fff;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+        .input-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            color: #4a5568;
+        }
+        .input-group input {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #cbd5e0;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.2s;
+        }
+        .input-group input:focus {
+            outline: none;
+            border-color: #4c51bf;
+            box-shadow: 0 0 0 3px rgba(76, 81, 191, 0.2);
+        }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        .btn-primary {
+            background-color: #4c51bf;
+            color: #fff;
+            border: none;
+        }
+        .btn-primary:hover {
+            background-color: #3b3f9e;
+            transform: translateY(-2px);
+        }
+        .btn-secondary {
+            background-color: #e2e8f0;
+            color: #2d3748;
+            border: 1px solid #cbd5e0;
+        }
+        .btn-secondary:hover {
+            background-color: #cfd6de;
+            transform: translateY(-2px);
+        }
+        .table-container {
+            overflow-x: auto;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1.5rem;
+        }
+        th, td {
+            padding: 0.8rem 1rem;
+            text-align: left;
+            border-bottom: 1px solid #edf2f7;
+        }
+        th {
+            background-color: #f7fafc;
+            font-weight: 700;
+            color: #2d3748;
+            text-transform: uppercase;
+            font-size: 0.875rem;
+        }
+        tr:last-child td {
+            border-bottom: none;
+        }
+        .gantt-chart {
+            display: flex;
+            margin-top: 2rem;
+            overflow-x: auto;
+            border: 1px solid #cbd5e0;
+            border-radius: 8px;
+            padding: 0.5rem;
+            min-height: 100px;
+            align-items: flex-end; /* Align bars to the bottom */
+            background-color: #edf2f7;
+        }
+        .gantt-bar-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            margin-right: 2px; /* Small gap between bars */
+        }
+        .gantt-bar {
+            height: 60px; /* Fixed height for bars */
+            background-color: #4c51bf; /* Default bar color */
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            position: relative;
+            margin-bottom: 5px; /* Space for time labels */
+            transition: background-color 0.3s ease;
+        }
+        .gantt-bar.idle {
+            background-color: #a0aec0; /* Gray for idle periods */
+        }
+        .gantt-time {
+            position: absolute;
+            bottom: -25px; /* Position below the bar */
+            left: 0;
+            width: 100%;
+            text-align: center;
+            font-size: 0.7rem;
+            color: #4a5568;
+        }
+        .gantt-time-end {
+            position: absolute;
+            bottom: -25px;
+            right: 0;
+            font-size: 0.7rem;
+            color: #4a5568;
+        }
+        .gantt-bar-label {
+            position: absolute;
+            top: -20px;
+            font-size: 0.75rem;
+            color: #2d3748;
+            font-weight: 600;
+        }
+        .message-box {
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            font-weight: 600;
+        }
+        .message-box.success {
+            background-color: #d1fae5;
+            color: #065f46;
+            border: 1px solid #34d399;
+        }
+        .message-box.error {
+            background-color: #fee2e2;
+            color: #991b1b;
+            border: 1px solid #ef4444;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 flex items-center justify-center min-h-screen p-4">
+    <div class="container">
+        <h1 class="text-3xl font-bold text-center mb-6 text-indigo-700">Ticket Booking Counter (FCFS) Simulation 🎟️</h1>
+        <p class="text-center text-gray-600 mb-8">
+            Simulate a First Come, First Serve (FCFS) system for a ticket booking counter.
+            Add customers with their arrival and Bursttimes to see how the system performs.
+        </p>
+
+        <div id="messageBox" class="message-box hidden"></div>
+
+        <!-- Add Process Form -->
+        <div class="bg-indigo-50 p-6 rounded-lg shadow-sm mb-8">
+            <h2 class="text-xl font-semibold mb-4 text-indigo-600">Add New Customer Request</h2>
+            <form id="addProcessForm" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="input-group">
+                    <label for="pid">Customer ID (e.g., C1)</label>
+                    <input type="text" id="pid" name="pid" placeholder="C1" required class="w-full">
+                </div>
+                <div class="input-group">
+                    <label for="arrival_time">Arrival Time (minutes)</label>
+                    <input type="number" id="arrival_time" name="arrival_time" value="0" min="0" required class="w-full">
+                </div>
+                <div class="input-group">
+                    <label for="burst_time">BurstTime (minutes)</label>
+                    <input type="number" id="burst_time" name="burst_time" value="1" min="1" required class="w-full">
+                </div>
+                <div class="md:col-span-3 flex justify-end space-x-4 mt-4">
+                    <button type="submit" class="btn btn-primary">Add Customer</button>
+                    <button type="button" id="resetData" class="btn btn-secondary">Reset All Data</button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Simulation Controls -->
+        <div class="flex justify-center mb-8">
+            <button id="runSimulation" class="btn btn-primary text-lg">
+                Run FCFS Simulation & Show Results ✨
+            </button>
+        </div>
+
+        <!-- Results Section -->
+        <div id="resultsSection" class="hidden">
+            <h2 class="text-2xl font-bold text-center mb-6 text-indigo-700">Simulation Results</h2>
+
+            <!-- Gantt Chart -->
+            <div class="bg-white p-6 rounded-lg shadow-sm mb-8">
+                <h3 class="text-xl font-semibold mb-4 text-indigo-600">Gantt Chart (Serving Order)</h3>
+                <div id="ganttChartContainer" class="gantt-chart">
+                    <!-- Gantt chart bars will be rendered here by JS -->
+                </div>
+            </div>
+
+            <!-- Process Table -->
+            <div class="bg-white p-6 rounded-lg shadow-sm mb-8">
+                <h3 class="text-xl font-semibold mb-4 text-indigo-600">Customer Service Details</h3>
+                <div class="table-container rounded-lg border border-gray-200">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th>Customer ID</th>
+                                <th>Arrival Time</th>
+                                <th>BurstTime</th>
+                                <th>Completion Time</th>
+                                <th>Turnaround Time</th>
+                                <th>Waiting Time</th>
+                            </tr>
+                        </thead>
+                        <tbody id="processTableBody" class="bg-white divide-y divide-gray-200">
+                            <!-- Process data will be rendered here by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Average Times -->
+            <div class="bg-indigo-50 p-6 rounded-lg shadow-sm mb-8 text-center">
+                <h3 class="text-xl font-semibold mb-4 text-indigo-600">Overall Performance Metrics</h3>
+                <p class="text-lg font-medium text-gray-700">
+                    Average Turnaround Time (TAT): <span id="avgTat" class="font-bold text-indigo-800">0.00</span> minutes
+                </p>
+                <p class="text-lg font-medium text-gray-700">
+                    Average Waiting Time (WT): <span id="avgWt" class="font-bold text-indigo-800">0.00</span> minutes
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // JavaScript for handling form submissions, API calls, and rendering results
+
+        const addProcessForm = document.getElementById('addProcessForm');
+        const runSimulationBtn = document.getElementById('runSimulation');
+        const resetDataBtn = document.getElementById('resetData');
+        const messageBox = document.getElementById('messageBox');
+        const resultsSection = document.getElementById('resultsSection');
+        const processTableBody = document.getElementById('processTableBody');
+        const ganttChartContainer = document.getElementById('ganttChartContainer');
+        const avgTatSpan = document.getElementById('avgTat');
+        const avgWtSpan = document.getElementById('avgWt');
+
+        // Base URL for your PHP backend (adjust if needed)
+        const BASE_URL = 'http://localhost/cpu_scheduling/'; // Important: Match your XAMPP setup
+
+        /**
+         * Displays a message in the message box.
+         * @param {string} message - The message to display.
+         * @param {string} type - 'success' or 'error'.
+         */
+        function showMessage(message, type) {
+            messageBox.textContent = message;
+            messageBox.className = `message-box ${type}`;
+            messageBox.classList.remove('hidden');
+            setTimeout(() => {
+                messageBox.classList.add('hidden');
+            }, 5000); // Hide after 5 seconds
+        }
+
+        /**
+         * Adds a new process (customer request) to the database.
+         * @param {Event} event - The form submission event.
+         */
+        addProcessForm.addEventListener('submit', async (event) => {
+            event.preventDefault(); // Prevent default form submission
+
+            const pid = document.getElementById('pid').value.trim();
+            const arrivalTime = parseInt(document.getElementById('arrival_time').value);
+            const burstTime = parseInt(document.getElementById('burst_time').value);
+
+            // Simple client-side validation
+            if (!pid || isNaN(arrivalTime) || isNaN(burstTime) || arrivalTime < 0 || burstTime <= 0) {
+                showMessage('Please enter valid Customer ID, Arrival Time (>=0), and BurstTime (>0).', 'error');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${BASE_URL}add_process.php`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ pid, arrival_time: arrivalTime, burst_time: burstTime })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    showMessage(result.message, 'success');
+                    addProcessForm.reset(); // Clear form
+                    // Optionally, you could re-run simulation here or just await user click
+                } else {
+                    showMessage(result.message, 'error');
+                }
+            } catch (error) {
+                console.error('Error adding process:', error);
+                showMessage('An error occurred while adding the customer. Please check server.', 'error');
+            }
+        });
+
+        /**
+         * Resets (clears) all process data from the database.
+         */
+        resetDataBtn.addEventListener('click', async () => {
+            if (!confirm('Are you sure you want to delete all customer data? This action cannot be undone.')) {
+                return; // User cancelled
+            }
+
+            try {
+                // We'll create a new PHP file for this for simplicity
+                const response = await fetch(`${BASE_URL}reset_processes.php`, {
+                    method: 'POST', // Use POST for data modification
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({}) // Empty body for a simple reset
+                });
+                const result = await response.json();
+
+                if (result.success) {
+                    showMessage(result.message, 'success');
+                    // Clear results section as data is gone
+                    resultsSection.classList.add('hidden');
+                    processTableBody.innerHTML = '';
+                    ganttChartContainer.innerHTML = '';
+                    avgTatSpan.textContent = '0.00';
+                    avgWtSpan.textContent = '0.00';
+                } else {
+                    showMessage(result.message, 'error');
+                }
+            } catch (error) {
+                console.error('Error resetting data:', error);
+                showMessage('An error occurred while resetting data. Please check server.', 'error');
+            }
+        });
+
+
+        /**
+         * Runs the FCFS simulation and displays the results.
+         */
+        runSimulationBtn.addEventListener('click', async () => {
+            try {
+                const response = await fetch(`${BASE_URL}fcfs_simulate.php`);
+                const result = await response.json();
+
+                if (result.success) {
+                    showMessage(result.message, 'success');
+                    displayResults(result.data);
+                    resultsSection.classList.remove('hidden');
+                } else {
+                    showMessage(result.message, 'error');
+                    resultsSection.classList.add('hidden'); // Hide results if simulation fails
+                }
+            } catch (error) {
+                console.error('Error running simulation:', error);
+                showMessage('An error occurred during simulation. Please check server.', 'error');
+                resultsSection.classList.add('hidden');
+            }
+        });
+
+        /**
+         * Renders the simulation results (table and Gantt chart).
+         * @param {object} data - The simulation data including processes, gantt_chart, and averages.
+         */
+        function displayResults(data) {
+            // Clear previous results
+            processTableBody.innerHTML = '';
+            ganttChartContainer.innerHTML = '';
+
+            // Populate Process Table
+            data.processes.forEach(p => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${p.pid}</td>
+                    <td>${p.arrival_time}</td>
+                    <td>${p.burst_time}</td>
+                    <td>${p.completion_time}</td>
+                    <td>${p.turnaround_time}</td>
+                    <td>${p.waiting_time}</td>
+                `;
+                processTableBody.appendChild(row);
+            });
+
+            // Populate Gantt Chart
+            let maxTime = 0;
+            if (data.gantt_chart.length > 0) {
+                 maxTime = data.gantt_chart[data.gantt_chart.length - 1].end_time;
+            }
+
+            // Create a baseline of time units to ensure consistent scaling
+            const timeUnits = maxTime > 10 ? maxTime : 10; // Ensure at least 10 units for better visualization
+
+            data.gantt_chart.forEach(item => {
+                const duration = item.end_time - item.start_time;
+                const widthPercentage = (duration / timeUnits) * 100; // Scale width based on max time
+
+                const barWrapper = document.createElement('div');
+                barWrapper.className = 'gantt-bar-wrapper';
+                barWrapper.style.flex = `0 0 ${widthPercentage}%`; // Flex basis to control width
+
+                const bar = document.createElement('div');
+                bar.className = `gantt-bar ${item.pid === 'Idle' ? 'idle' : ''}`;
+                // Set min-width to prevent extremely thin bars
+                bar.style.minWidth = duration > 0 ? '30px' : '0px'; // Ensure bars are visible
+
+                bar.innerHTML = `
+                    <span class="p-1">${item.pid}</span>
+                    <span class="gantt-time" style="left: 0;">${item.start_time}</span>
+                    <span class="gantt-time-end" style="right: 0;">${item.end_time}</span>
+                `;
+
+                // Add label above the bar for PID if not Idle
+                if (item.pid !== 'Idle') {
+                    const label = document.createElement('span');
+                    label.className = 'gantt-bar-label';
+                    label.textContent = item.pid;
+                    barWrapper.appendChild(label);
+                }
+
+                barWrapper.appendChild(bar);
+                ganttChartContainer.appendChild(barWrapper);
+            });
+
+            // Update Averages
+            avgTatSpan.textContent = data.averages.avg_tat.toFixed(2);
+            avgWtSpan.textContent = data.averages.avg_wt.toFixed(2);
+        }
+    </script>
+    <!-- Simple Fixed Bottom Footer -->
+<footer class="fixed bottom-0 left-0 w-full bg-indigo-700 text-white text-center py-3 shadow-lg">
+    <p class="text-sm">
+        © 2026 • B. Shiva Ganesh & M. Aashritha Reddy
+    </p>
+</footer>
+</body>
+</html>
